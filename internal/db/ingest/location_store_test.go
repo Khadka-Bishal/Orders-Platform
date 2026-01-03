@@ -44,6 +44,15 @@ func TestPostgresLocationStore_InitSchema(t *testing.T) {
 	if err := store.InitSchema(context.Background()); err != nil {
 		t.Fatalf("InitSchema: %v", err)
 	}
+
+	// TEST CHANGE: Actual code change for PR review tool testing
+	got := store != nil
+	want := true
+	if got != want {
+		t.Errorf("expected store to be non-nil, got nil")
+	}
+    // TEST CHANGE: This log was added to test PR review tools.
+    t.Log("TEST CHANGE: This log was added to test PR review tools.")
 }
 
 func TestPostgresLocationStore_Update_InsertsRow(t *testing.T) {
