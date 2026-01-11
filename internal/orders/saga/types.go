@@ -19,13 +19,13 @@ const (
 type SagaRecord struct {
 	OrderID string
 	UserID  string
-	Amount  float64
+	Amount  int
 	Status  SagaStatus
 }
 
 // SagaStore persists idempotency keys and saga steps.
 type SagaStore interface {
-	Start(ctx context.Context, idempotencyKey, orderID, userID string, amount float64) (SagaRecord, bool, error)
+	Start(ctx context.Context, idempotencyKey, orderID, userID string, amount int) (SagaRecord, bool, error)
 	UpdateStatus(ctx context.Context, orderID string, status SagaStatus) error
 	AddStep(ctx context.Context, orderID, step, status, detail string) error
 }

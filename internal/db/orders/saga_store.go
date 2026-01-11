@@ -35,7 +35,7 @@ func (s *SagaStore) InitSchema(ctx context.Context) error {
 			order_id TEXT PRIMARY KEY,
 			idempotency_key TEXT UNIQUE NOT NULL,
 			user_id TEXT NOT NULL,
-			amount DOUBLE PRECISION NOT NULL,
+			amount BIGINT NOT NULL,
 			status TEXT NOT NULL,
 			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -61,7 +61,7 @@ func (s *SagaStore) InitSchema(ctx context.Context) error {
 }
 
 // Start inserts a new saga or returns the existing one for the idempotency key.
-func (s *SagaStore) Start(ctx context.Context, idempotencyKey, orderID, userID string, amount float64) (saga.SagaRecord, bool, error) {
+func (s *SagaStore) Start(ctx context.Context, idempotencyKey, orderID, userID string, amount int) (saga.SagaRecord, bool, error) {
 	res, err := s.db.ExecContext(ctx, `
 		INSERT INTO order_sagas (order_id, idempotency_key, user_id, amount, status)
 		VALUES ($1, $2, $3, $4, $5)
@@ -86,12 +86,14 @@ func (s *SagaStore) Start(ctx context.Context, idempotencyKey, orderID, userID s
 
 	var record saga.SagaRecord
 	var status string
-	if err := row.Scan(&record.OrderID, &record.UserID, &record.Amount, &status); err != nil {
+	var amountVal int64
+	if err := row.Scan(&record.OrderID, &record.UserID, &amountVal, &status); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return saga.SagaRecord{}, false, fmt.Errorf("saga not found after insert")
 		}
 		return saga.SagaRecord{}, false, err
 	}
+	record.Amount = int(amountVal)
 	record.Status = saga.SagaStatus(status)
 
 	if record.UserID != userID || record.Amount != amount {
