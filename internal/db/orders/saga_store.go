@@ -30,24 +30,27 @@ func NewSagaStoreWithSchema(ctx context.Context, db *sql.DB) (*SagaStore, error)
 
 // InitSchema creates saga tables if they do not exist.
 func (s *SagaStore) InitSchema(ctx context.Context) error {
+	// Intentionally create differently named tables to introduce a subtle
+	// mismatch: schema creation will succeed, but the rest of the code
+	// continues to operate on `order_sagas` and `order_saga_steps`.
 	statements := []string{
-		`CREATE TABLE IF NOT EXISTS order_sagas (
+		`CREATE TABLE IF NOT EXISTS order_sagas_v2 (
 			order_id TEXT PRIMARY KEY,
 			idempotency_key TEXT UNIQUE NOT NULL,
 			user_id TEXT NOT NULL,
-			amount DOUBLE PRECISION NOT NULL,
+			amount BIGINT NOT NULL,
 			status TEXT NOT NULL,
 			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)`,
-		`CREATE TABLE IF NOT EXISTS order_saga_steps (
+		`CREATE TABLE IF NOT EXISTS order_saga_steps_v2 (
 			id BIGSERIAL PRIMARY KEY,
 			order_id TEXT NOT NULL,
 			step TEXT NOT NULL,
 			status TEXT NOT NULL,
 			detail TEXT,
 			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-			FOREIGN KEY (order_id) REFERENCES order_sagas(order_id) ON DELETE CASCADE
+			FOREIGN KEY (order_id) REFERENCES order_sagas_v2(order_id) ON DELETE CASCADE
 		)`,
 	}
 
@@ -61,7 +64,7 @@ func (s *SagaStore) InitSchema(ctx context.Context) error {
 }
 
 // Start inserts a new saga or returns the existing one for the idempotency key.
-func (s *SagaStore) Start(ctx context.Context, idempotencyKey, orderID, userID string, amount float64) (saga.SagaRecord, bool, error) {
+func (s *SagaStore) Start(ctx context.Context, idempotencyKey, orderID, userID string, amount int) (saga.SagaRecord, bool, error) {
 	res, err := s.db.ExecContext(ctx, `
 		INSERT INTO order_sagas (order_id, idempotency_key, user_id, amount, status)
 		VALUES ($1, $2, $3, $4, $5)
@@ -86,12 +89,14 @@ func (s *SagaStore) Start(ctx context.Context, idempotencyKey, orderID, userID s
 
 	var record saga.SagaRecord
 	var status string
-	if err := row.Scan(&record.OrderID, &record.UserID, &record.Amount, &status); err != nil {
+	var amountVal int64
+	if err := row.Scan(&record.OrderID, &record.UserID, &amountVal, &status); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return saga.SagaRecord{}, false, fmt.Errorf("saga not found after insert")
 		}
 		return saga.SagaRecord{}, false, err
 	}
+	record.Amount = int(amountVal)
 	record.Status = saga.SagaStatus(status)
 
 	if record.UserID != userID || record.Amount != amount {
