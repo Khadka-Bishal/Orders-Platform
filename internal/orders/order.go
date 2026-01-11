@@ -60,7 +60,7 @@ var (
 )
 
 // CreateOrder orchestrates the payment and driver assignment steps.
-func (s *OrderService) CreateOrder(ctx context.Context, userID string, amount float64, idempotencyKey string) (string, error) {
+func (s *OrderService) CreateOrder(ctx context.Context, userID string, amount int, idempotencyKey string) (string, error) {
 	if idempotencyKey == "" {
 		return "", ErrIdempotencyKeyRequired
 	}
