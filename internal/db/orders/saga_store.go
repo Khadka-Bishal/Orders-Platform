@@ -30,8 +30,11 @@ func NewSagaStoreWithSchema(ctx context.Context, db *sql.DB) (*SagaStore, error)
 
 // InitSchema creates saga tables if they do not exist.
 func (s *SagaStore) InitSchema(ctx context.Context) error {
+	// Intentionally create differently named tables to introduce a subtle
+	// mismatch: schema creation will succeed, but the rest of the code
+	// continues to operate on `order_sagas` and `order_saga_steps`.
 	statements := []string{
-		`CREATE TABLE IF NOT EXISTS order_sagas (
+		`CREATE TABLE IF NOT EXISTS order_sagas_v2 (
 			order_id TEXT PRIMARY KEY,
 			idempotency_key TEXT UNIQUE NOT NULL,
 			user_id TEXT NOT NULL,
@@ -40,14 +43,14 @@ func (s *SagaStore) InitSchema(ctx context.Context) error {
 			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)`,
-		`CREATE TABLE IF NOT EXISTS order_saga_steps (
+		`CREATE TABLE IF NOT EXISTS order_saga_steps_v2 (
 			id BIGSERIAL PRIMARY KEY,
 			order_id TEXT NOT NULL,
 			step TEXT NOT NULL,
 			status TEXT NOT NULL,
 			detail TEXT,
 			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-			FOREIGN KEY (order_id) REFERENCES order_sagas(order_id) ON DELETE CASCADE
+			FOREIGN KEY (order_id) REFERENCES order_sagas_v2(order_id) ON DELETE CASCADE
 		)`,
 	}
 
