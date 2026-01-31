@@ -73,15 +73,9 @@ func run(ctx context.Context) error {
 		return err
 	}
 
-	grpcCfg, err := config.LoadGRPC()
-	if err != nil {
-		return err
-	}
-	limiter := orders.NewRateLimiterWithHook(grpcCfg.RateLimitInterval, grpcCfg.RateLimitBurst, metrics.AddRateLimitWait)
-
 	server := grpcpkg.NewServer(
-		grpcpkg.UnaryInterceptor(rateLimitUnaryInterceptor(limiter, metrics)),
-		grpcpkg.StreamInterceptor(rateLimitStreamInterceptor(limiter, metrics)),
+		grpcpkg.UnaryInterceptor(loggingUnaryInterceptor(metrics)),
+		grpcpkg.StreamInterceptor(loggingStreamInterceptor(metrics)),
 	)
 	driverpb.RegisterDriverServiceServer(server, grpc.NewServer(ingestService))
 	orderpb.RegisterOrderServiceServer(server, orderAdapter)

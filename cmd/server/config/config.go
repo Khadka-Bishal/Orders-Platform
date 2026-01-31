@@ -28,11 +28,6 @@ type RedisConfig struct {
 	TLSConfig          *tls.Config
 }
 
-// GRPCConfig holds ingress rate limiting settings.
-type GRPCConfig struct {
-	RateLimitInterval time.Duration
-	RateLimitBurst    int
-}
 
 // ObservabilityConfig holds the HTTP address for the metrics endpoint.
 type ObservabilityConfig struct {
@@ -96,21 +91,6 @@ func GetRedisURL() (string, error) {
 	return requiredString("REDIS_URL")
 }
 
-// LoadGRPC reads gRPC ingress rate limit settings from env.
-func LoadGRPC() (GRPCConfig, error) {
-	interval, err := requiredDuration("GRPC_RATE_LIMIT_INTERVAL")
-	if err != nil {
-		return GRPCConfig{}, err
-	}
-	burst, err := requiredInt("GRPC_RATE_LIMIT_BURST")
-	if err != nil {
-		return GRPCConfig{}, err
-	}
-	return GRPCConfig{
-		RateLimitInterval: interval,
-		RateLimitBurst:    burst,
-	}, nil
-}
 
 // LoadObservability reads metrics HTTP server address from env.
 func LoadObservability() (ObservabilityConfig, error) {

@@ -5,18 +5,6 @@ import (
 	"time"
 )
 
-func TestLoadGRPC(t *testing.T) {
-	t.Setenv("GRPC_RATE_LIMIT_INTERVAL", "5ms")
-	t.Setenv("GRPC_RATE_LIMIT_BURST", "10")
-
-	cfg, err := LoadGRPC()
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if cfg.RateLimitInterval != 5*time.Millisecond || cfg.RateLimitBurst != 10 {
-		t.Fatalf("unexpected grpc cfg: %+v", cfg)
-	}
-}
 
 func TestLoadObservability(t *testing.T) {
 	t.Setenv("OBS_ADDR", ":9999")
@@ -98,12 +86,6 @@ func TestLoadRedis_WithOptionalFields(t *testing.T) {
 	}
 }
 
-func TestLoadGRPCMissingEnv(t *testing.T) {
-	t.Setenv("GRPC_RATE_LIMIT_INTERVAL", "")
-	if _, err := LoadGRPC(); err == nil {
-		t.Fatalf("expected error for missing interval")
-	}
-}
 
 func TestGetRedisURL(t *testing.T) {
 	t.Setenv("REDIS_URL", "redis://example")
